@@ -1,0 +1,26 @@
+name: Publier la demo 0.0
+on:
+  push:
+    paths:
+      - '.github/workflows/publish-demo.yml'
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Recuperer et verifier la demo
+        env:
+          DEMO_URL: 'https://sdmntprdenmarkeast.oaiusercontent.com/files/00000000-3e44-8210-a535-b23427cdae4e/raw?se=2026-12-08T20%3A16%3A04Z&sp=r&sv=2026-06-06&sr=b&scid=de5a2f9e-6169-50b3-88ae-2d4c360264ab&skoid=4b04981f-b1dc-41e0-a770-8ce0d5c8f411&sktid=a48cca56-e6da-484e-a814-9c849652bcb3&skt=2026-12-08T02%3A41%3A19Z&ske=2026-12-09T02%3A41%3A19Z&sks=b&skv=2026-06-06&sig=9B3mJsNKAJ58H6l21ciBCNI32c7%2BUVad/8lHZKON5Lc%3D'
+        run: |
+          curl --fail --location --retry 2 "$DEMO_URL" -o /tmp/demo.zip
+          echo '7f38a07379cf83d14c5b662640a5519dce031ccb0c48c36c2f8d6ce5da4a7ba2  /tmp/demo.zip' | sha256sum -c -
+          mkdir -p downloads
+          unzip -p /tmp/demo.zip Civ0Hex-Demo.apk > downloads/Civ0Hex-Demo.apk
+          unzip -tq downloads/Civ0Hex-Demo.apk
+      - name: Publier le fichier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create demo-0.0 downloads/Civ0Hex-Demo.apk --title 'Civ0Hex Demo 0.0' --notes 'Demo Android gratuite' --target "$GITHUB_SHA"
